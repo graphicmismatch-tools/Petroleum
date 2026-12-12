@@ -158,12 +158,14 @@ field missing?)`.
 | `Multiplexer` | `inputs = 8;` | 4 |
 | `Sequencer`, `"Trance Gate"` | `steps = 16;` | 8 |
 | `"Parametric EQ"` | `bands = 5;` | 3 |
+| `Tracker`, `"Piano Roll"`, `"MIDI Player"` | `channels = 16;` | 8 |
 | `Waveshaper` | `source = "tanh(3*x)";` | `"x"` |
 | `Mix` | `ports = ["a", "b", "c"];`: names of the inputs to sum | `in0` ... `in3` |
 
 The numbered variants in the menu (`"Multiplexer 2"`, `"Tracker 8"`, `"Piano Roll 8"`,
 `"Instrument 4"`, ...) are plain type names with the size built in. They need
-no fields.
+no fields, and take the same embedded data as the unnumbered type:
+`"MIDI Player 8" m { midi = "d0"; }` is `"MIDI Player" m { channels = 8; midi = "d0"; }`.
 
 ### Node state
 

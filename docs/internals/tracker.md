@@ -404,7 +404,10 @@ the four palette names no longer share one `getName()` string
 (`getName()` still always returns `"Tracker"`, so `typeOf`/`Docs.keyFor`
 both special-case `TrackerNode` directly rather than relying on
 `NodeFactory.nameOf`, the same treatment `OscillatorNode`/`PatchNode`/
-`GranularPlayerNode` already get there). MIDI import still populates the
+`GranularPlayerNode` already get there). A hand-written Diesel script may
+still use a palette name with embedded data (`"Tracker 8" t { song = "d0"; }`),
+so the factory path hands its node to `PatchCodec.loadSizedNode`, which applies
+the same `song`/`clip`/`midi`/`instrument` loading. MIDI import still populates the
 *active pattern* of an already-built node's song through
 `Gui.TrackerEditorView.applyEdit` (the same commit path any other note edit
 uses), not a constructor argument - `MidiImporter.importFile` itself is

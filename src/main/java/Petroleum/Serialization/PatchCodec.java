@@ -353,17 +353,21 @@ public final class PatchCodec {
             case TYPE_GRANULAR_PLAYER -> new GranularPlayerNode(
                     archive.sample(Json.string(json, "sample")),
                     Json.stringOrDefault(json, "name", "Granular Player"));
-            case TYPE_INSTRUMENT -> loadInstrumentNode(json, archive);
+            case TYPE_INSTRUMENT -> loadInstrumentNode(
+                    new InstrumentNode((int) Json.numberOrDefault(json, "channels", 1)), json, archive);
             case TYPE_WAVESHAPER -> new WaveshaperNode(Json.stringOrDefault(json, "source", "x"));
-            case TYPE_TRACKER -> loadTrackerNode(json, archive);
-            case TYPE_MIDI_PLAYER -> loadMidiPlayerNode(json, archive);
-            case TYPE_PIANO_ROLL -> loadPianoRollNode(json, archive);
+            case TYPE_TRACKER -> loadTrackerNode(
+                    new TrackerNode((int) Json.numberOrDefault(json, "channels", 8)), json, archive);
+            case TYPE_MIDI_PLAYER -> loadMidiPlayerNode(
+                    new MidiPlayerNode((int) Json.numberOrDefault(json, "channels", 8)), json, archive);
+            case TYPE_PIANO_ROLL -> loadPianoRollNode(
+                    new PianoRollNode((int) Json.numberOrDefault(json, "channels", 8)), json, archive);
             case TYPE_ADDITIVE_RESYNTH -> new AdditiveResynthNode(
                     archive.sample(Json.string(json, "sample")),
                     (float) Json.numberOrDefault(json, "sampleRate", 44100),
                     Json.stringOrDefault(json, "name", "Additive Resynth"),
                     (float) Json.numberOrDefault(json, "fidelity", 0.5));
-            default -> createFromFactory(type);
+            default -> loadSizedNode(createFromFactory(type), json, archive);
         };
 
         Object state = json.get("state");
@@ -377,8 +381,23 @@ public final class PatchCodec {
         return node;
     }
 
-    private static Node loadTrackerNode(Map<String, Object> json, PatchArchive archive) {
-        TrackerNode node = new TrackerNode((int) Json.numberOrDefault(json, "channels", 8));
+    private Node loadSizedNode(Node node, Map<String, Object> json, PatchArchive archive) {
+        if (node instanceof TrackerNode tracker) {
+            return loadTrackerNode(tracker, json, archive);
+        }
+        if (node instanceof MidiPlayerNode midiPlayer) {
+            return loadMidiPlayerNode(midiPlayer, json, archive);
+        }
+        if (node instanceof PianoRollNode pianoRoll) {
+            return loadPianoRollNode(pianoRoll, json, archive);
+        }
+        if (node instanceof InstrumentNode instrument && json.containsKey("instrument")) {
+            return loadInstrumentNode(instrument, json, archive);
+        }
+        return node;
+    }
+
+    private static Node loadTrackerNode(TrackerNode node, Map<String, Object> json, PatchArchive archive) {
         Object song = json.get("song");
         if (song != null) {
             try {
@@ -390,8 +409,7 @@ public final class PatchCodec {
         return node;
     }
 
-    private static Node loadPianoRollNode(Map<String, Object> json, PatchArchive archive) {
-        PianoRollNode node = new PianoRollNode((int) Json.numberOrDefault(json, "channels", 8));
+    private static Node loadPianoRollNode(PianoRollNode node, Map<String, Object> json, PatchArchive archive) {
         Object clip = json.get("clip");
         if (clip != null) {
             try {
@@ -403,8 +421,7 @@ public final class PatchCodec {
         return node;
     }
 
-    private static Node loadMidiPlayerNode(Map<String, Object> json, PatchArchive archive) {
-        MidiPlayerNode node = new MidiPlayerNode((int) Json.numberOrDefault(json, "channels", 8));
+    private static Node loadMidiPlayerNode(MidiPlayerNode node, Map<String, Object> json, PatchArchive archive) {
         Object midi = json.get("midi");
         if (midi != null) {
             try {
@@ -416,8 +433,7 @@ public final class PatchCodec {
         return node;
     }
 
-    private Node loadInstrumentNode(Map<String, Object> json, PatchArchive archive) {
-        InstrumentNode node = new InstrumentNode((int) Json.numberOrDefault(json, "channels", 1));
+    private Node loadInstrumentNode(InstrumentNode node, Map<String, Object> json, PatchArchive archive) {
         Instrument instrument = instrumentCodec.load(Json.asObject(json.get("instrument")), archive);
         node.setInstrument(instrument);
         return node;
